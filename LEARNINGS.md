@@ -9,6 +9,9 @@ Oppdateres etter hver kodeøkt. Leses ved oppstart.
 - **Grenforhåndsvisning på Pages:** `wrangler pages deploy --branch=<gren>` på et annet navn enn produksjonsgrenen gir en forhåndsvisning uten å røre vardark.no. Workflowen kjører nå for `main` og `blogg`.
 - **Playwright på Mac:** bruk `executable_path` til Google Chrome; Python-Playwright mangler riktig Chromium.
 
+## 2026-12-17 (transitiv Vite-sikkerhetsoppdatering)
+- `npm audit --omit=dev` kan stoppe deploy på Vite selv om Vite er transitiv via Astro og siden er statisk. Oppdater `package-lock.json` innenfor Astro sitt versjonskrav, og verifiser med ren `npm ci`, samme audit-port og `npm run build` før push.
+
 ## Eldre (fra selskapssiden, fortsatt gyldig)
 - Alltid `npm run build` før push.
 - For `script-src 'self'` uten `unsafe-inline`: legg JavaScript i `public/scripts/` og last med `<script is:inline src>`. (Bloggen har per nå ingen JavaScript.)

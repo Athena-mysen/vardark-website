@@ -41,9 +41,14 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (!sum.size) return svar(400);
   const inn = env.DB.prepare('INSERT INTO slekt_maaling (dag, hva, verdi, n) VALUES (?, ?, ?, ?) ON CONFLICT (dag, hva, verdi) DO UPDATE SET n = n + excluded.n');
   const i = dag();
-  const brukt = await env.DB.prepare('SELECT COALESCE(SUM(n), 0) AS n FROM slekt_maaling WHERE dag = ?').bind(i).first<number>('n').catch(() => 0);
-  if ((brukt ?? 0) >= DAGSTAK) return svar(429);
-  await env.DB.batch([env.DB.prepare(TABELL), ...[...sum.values()].map(([hva, verdi, n]) => inn.bind(i, hva, verdi, n))]);
+  // Reserver plass under taket i én setning (D1 kjører skrivinger etter hverandre), så samtidige kall ikke kan gå forbi taket.
+  const antall = [...sum.values()].reduce((s, [, , n]) => s + n, 0);
+  const [, reservert] = await env.DB.batch([
+    env.DB.prepare(TABELL),
+    env.DB.prepare("INSERT INTO slekt_maaling (dag, hva, verdi, n) VALUES (?, '_tak', '', ?) ON CONFLICT (dag, hva, verdi) DO UPDATE SET n = slekt_maaling.n + excluded.n WHERE slekt_maaling.n + excluded.n <= ? RETURNING n").bind(i, antall, DAGSTAK),
+  ]);
+  if (!reservert.results?.length) return svar(429);
+  await env.DB.batch([...sum.values()].map(([hva, verdi, n]) => inn.bind(i, hva, verdi, n)));
   return svar(204);
 };
 
@@ -52,6 +57,6 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   if ((await hash(t)) !== TALL_HASH) return svar(401, { feil: 'Ikke tilgang' });
   const dager = Math.min(400, Math.max(1, Number(new URL(request.url).searchParams.get('dager')) || 30));
   await env.DB.prepare(TABELL).run();
-  const { results } = await env.DB.prepare('SELECT dag, hva, verdi, n FROM slekt_maaling WHERE dag > ? ORDER BY dag').bind(dag(-dager)).all();
+  const { results } = await env.DB.prepare("SELECT dag, hva, verdi, n FROM slekt_maaling WHERE dag > ? AND hva <> '_tak' ORDER BY dag").bind(dag(-dager)).all();
   return svar(200, { idag: dag(), rader: results });
 };

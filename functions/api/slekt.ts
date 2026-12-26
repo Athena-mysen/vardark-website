@@ -8,6 +8,8 @@ const MAAL_HASH = '9ffbe137fcbac3616f55e7a4530f16d64434507be1fd62f6f4dac1aecc8e3
 const TALL_HASH = '88e9d658877d89745d9880159cea216f3cf0201239474fa5d0c811292eeebd4f';
 const HVA = new Set(['besok', 'time', 'enhet', 'system', 'inngang', 'last', 'flyt', 'person', 'steg', 'knapp', 'sok', 'kilde', 'gjorde', 'tid', 'feil']);
 const VERDI = /^[\wæøåÆØÅ .,:;()'+−–-]{1,80}$/;
+// Tak per døgn for alle tellinger til sammen. Holder D1-skrivingen (og databasen kommentarene deler) innenfor normal bruk hvis noen misbruker POST.
+const DAGSTAK = 20000;
 const TABELL = 'CREATE TABLE IF NOT EXISTS slekt_maaling (dag TEXT NOT NULL, hva TEXT NOT NULL, verdi TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (dag, hva, verdi))';
 
 const svar = (status: number, data?: unknown) =>
@@ -17,8 +19,11 @@ const hash = async (s: string) =>
 const dag = (forskyv = 0) => new Date(Date.now() + forskyv * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Oslo' });
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
-  const origin = request.headers.get('Origin');
-  if (origin && origin !== new URL(request.url).origin) return svar(403);
+  // Nettlesere sender alltid Origin på POST. Det er ikke tilgangskontroll, men stopper skriving fra andre nettsteder.
+  if (request.headers.get('Origin') !== new URL(request.url).origin) return svar(403);
+  const lengde = Number(request.headers.get('Content-Length'));
+  if (!lengde) return svar(411);
+  if (lengde > 12000) return svar(413);
   const tekst = await request.text();
   if (tekst.length > 12000) return svar(413);
   let d: { t?: unknown; h?: unknown };
@@ -36,6 +41,8 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (!sum.size) return svar(400);
   const inn = env.DB.prepare('INSERT INTO slekt_maaling (dag, hva, verdi, n) VALUES (?, ?, ?, ?) ON CONFLICT (dag, hva, verdi) DO UPDATE SET n = n + excluded.n');
   const i = dag();
+  const brukt = await env.DB.prepare('SELECT COALESCE(SUM(n), 0) AS n FROM slekt_maaling WHERE dag = ?').bind(i).first<number>('n').catch(() => 0);
+  if ((brukt ?? 0) >= DAGSTAK) return svar(429);
   await env.DB.batch([env.DB.prepare(TABELL), ...[...sum.values()].map(([hva, verdi, n]) => inn.bind(i, hva, verdi, n))]);
   return svar(204);
 };

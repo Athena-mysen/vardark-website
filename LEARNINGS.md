@@ -45,3 +45,8 @@ Oppdateres etter hver kodeøkt. Leses ved oppstart.
 - `public/slekt/slekt.bin` er AES-GCM-kryptert og bygges i et privat repo. Nøkkelen står bare bak `#` i lenken. Den skal aldri inn i dette repoet, i commit-meldinger, i `/llms.txt` eller i sitemap.
 - `/slekt/*` har egen CSP i `_headers`. `! Content-Security-Policy` må stå først, ellers gjelder begge reglene samtidig.
 - `npm audit`-porten stoppet på `domutils` < 4.1 (transitiv via Astro → svgo → css-select 6, som krever domutils 3). Løst med `"overrides": {"css-select": "^7.0.0"}`, som drar inn domutils 4.1.x; å tvinge domutils 4 under css-select 6 krasjer svgo (`adapter.isTag is not a function`). Fjern når svgo selv bruker css-select 7.
+
+## 2026-12-26 (statistikk for /slekt/)
+- Kristian har bedt om statistikk for slektstreet. Den gjelder bare `/slekt/`; bloggen er fortsatt uten egen sporing. `functions/api/slekt.ts` lagrer summer per dag i D1-tabellen `slekt_maaling` (binding `DB`, lages av seg selv): ingen IP-adresse, ingen informasjonskapsler, ingen besøks-ID.
+- `slekt.ts`, `public/slekt/` og `public/slekt-besok/` bygges i det private repoet og kopieres hit. Ikke rediger dem her. De to hashene i `slekt.ts` er enveis og kan ligge åpent; nøklene kan ikke.
+- Cloudflare Web Analytics settes inn i all HTML. På `/slekt/*` stopper CSP skriptet med vilje, for der står nøkkelen i adressen. Den tomme siden `/slekt-besok/` ligger i en skjult ramme og teller i stedet.

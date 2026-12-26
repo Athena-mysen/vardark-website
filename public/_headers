@@ -15,5 +15,12 @@ https://:version.:project.pages.dev/*
 # Slektstreet er en kryptert enkeltside med innebygd skript, stil, skrift og bilder
 /slekt/*
   ! Content-Security-Policy
-  Content-Security-Policy: default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'self'; frame-src 'self'; upgrade-insecure-requests
+  X-Robots-Tag: noindex, nofollow
+
+# Tom side i en skjult ramme, så Cloudflare Web Analytics teller besøk uten å se nøkkelen i lenken
+/slekt-besok/*
+  ! Content-Security-Policy
+  ! X-Frame-Options
+  Content-Security-Policy: default-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'none'; script-src https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com
   X-Robots-Tag: noindex, nofollow

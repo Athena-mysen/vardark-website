@@ -1,8 +1,10 @@
 // Siden ligger kryptert i en .bin-fil. Nøkkelen står bak # i lenken og sendes aldri til serveren.
 (async()=>{
   const {fil='slekt.bin',lager:navn='slekt'}=document.currentScript.dataset;
-  const si=(t,hva)=>{document.getElementById('melding').textContent=t;if(navn=='slekt')fetch('/api/slekt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({h:[['lenke',hva]]})}).catch(()=>{})};
-  let n=location.hash.match(/[#&]n=(\w+)$/)?.[1],lager,husket;
+  const si=(t,hva)=>{document.getElementById('melding').textContent=t;if(navn=='slekt'&&!lager?.getItem('slekt-ikke-tell'))fetch('/api/slekt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({h:[['lenke',hva]]})}).catch(()=>{})};
+  const m=location.hash.match(/^(#.*?&|#)n=(\w+)/);let n=m?.[2],lager,husket;
+  // Et punktum eller en strek etter lenken skal ikke ødelegge den
+  if(m&&m[0]!=location.hash)history.replaceState(null,'',m[0]);
   try{lager=localStorage;husket=lager.getItem(navn)}catch{}
   globalThis.slektGjensyn=!!husket;
   if(!n&&(n=husket))history.replaceState(null,'',(location.hash.length>1?location.hash+'&':'#')+'n='+n);
